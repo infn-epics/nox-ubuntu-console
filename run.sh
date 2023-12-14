@@ -1,5 +1,3 @@
-ARCH=`uname -s`
-xhost +
 if [ ! -d "$1" ];then 
     echo "## You must specify a valid directory"
     exit 1
