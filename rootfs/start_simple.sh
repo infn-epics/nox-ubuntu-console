@@ -1,6 +1,17 @@
 #!/bin/bash
+user=`id`
+echo "* running as $user"
+echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=/path/to/icon.png\nType=Application\n" > ~/.local/share/applications/phoebus.desktop
+
 if [[ -d "$OPIHOME" && -x "$OPIHOME/start.sh" ]] ; then
-    sudo echo -e "[program:phoebus]\npriority=15\ndirectory=%HOME%\ncommand=%OPIHOME%/start.sh --profile LXDE\nuser=%USER%\n\
-    environment=DISPLAY=\":1\",HOME=\"%HOME%\",USER=\"%USER%\"\n" >> /etc/supervisor/supervisord.conf
+    echo "@$OPIHOME/start.sh" >> ~/.config/lxsession/LXDE/autostart
+    echo -e "[Desktop Entry]\nName=Phoebus opi\nExec=$OPIHOME/start.sh\nIcon=/path/to/icon.png\nType=Application\n" > ~/Desktop/phoebus.desktop
+
+
+else
+    echo -e "@lxterminal\n" >> ~/.config/lxsession/LXDE/autostart
+    echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=/path/to/icon.png\nType=Application\n" > ~/Desktop/phoebus.desktop
 fi
-sudo /bin/tini -- supervisord -n -c /etc/supervisor/supervisord.conf
+chmod +x ~/Desktop/phoebus.desktop
+
+sudo /bin/tini -s -- supervisord -n -c /etc/supervisor/supervisord.conf

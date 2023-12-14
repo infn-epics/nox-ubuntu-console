@@ -50,6 +50,11 @@ ENV OPIHOME="/phoebus/interface/opi"
 ARG TINI_VERSION=v0.18.0
 ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /bin/tini
 RUN chmod +x /bin/tini
+EXPOSE  80 5900
+WORKDIR /phoebus
+RUN ln -s product-*.*.*-SNAPSHOT.jar product.jar
+# assert that all dependencies can be resolved:
+RUN jdeps --class-path './lib/*' --recursive product.jar | (! grep 'not found')
 
 RUN     echo -n "${VNC_PASSWORD}" > /.password1 && \
 	x11vnc -storepasswd $(cat /.password1) /.password2 && \
@@ -57,27 +62,21 @@ RUN     echo -n "${VNC_PASSWORD}" > /.password1 && \
     sed -i 's/^command=x11vnc.*/& -rfbauth \/.password2/' /etc/supervisor/conf.d/supervisord.conf && \
     sed -i "s/1024x768/${RESOLUTION}/" /usr/local/bin/xvfb.sh
 
-RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin/bash --user-group --groups adm,sudo,${USERGID} -u ${USERUID} ${USERADD} && \
+RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin/bash --user-group --groups adm,sudo,${USERGROUP} -u ${USERUID} ${USERADD} && \
     HOME=/home/${USERADD} && \
-    echo "${USERADD}:${USERGROUP}" | chpasswd && \
+    echo "${USERADD}:${VNC_PASSWORD}" | chpasswd && \
+    mkdir -p /home/${USERADD}/Desktop /home/${USERADD}/.config/lxsession/LXDE/ /home/${USERADD}/.local/share/applications && \
     chown -R ${USERADD}:${USERGROUP} ${HOME} && \
     sed -i -e "s|%USER%|${USERADD}|" -e "s|%HOME%|${HOME}|" /etc/supervisor/conf.d/supervisord.conf && \
     mkdir -p $HOME/.config/pcmanfm/LXDE/ && \
     ln -sf /usr/local/share/doro-lxde-wallpapers/desktop-items-0.conf $HOME/.config/pcmanfm/LXDE/ && \
-    chown -R ${USERADD}:${USERGROUP} ${HOME} && \
-    sed -i 's|worker_processes .*|worker_processes 1;|' /etc/nginx/nginx.conf
-RUN mkdir /home/${USERADD}/Desktop && echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && echo -e "@lxterminal\n@xhost +\n" >> /etc/xdg/lxsession/LXDE/autostart
-RUN chown ${USERADD}:${USERGROUP} -R /home/${USERADD} && echo "${USERADD}:${VNC_PASSWORD}" | chpasswd
+    sed -i 's|worker_processes .*|worker_processes 1;|' /etc/nginx/nginx.conf && \
+    echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && 
 
-WORKDIR /phoebus
-RUN ln -s product-*.*.*-SNAPSHOT.jar product.jar
-# assert that all dependencies can be resolved:
-RUN jdeps --class-path './lib/*' --recursive product.jar | (! grep 'not found')
 # ENTRYPOINT ["java", "-jar", "/phoebus/product.jar", "-server", "4918"]
-RUN echo "alias phoebus=\"java -jar /phoebus/product.jar\"" >> /etc/bash.bashrc
-USER ${USERADD}
+
 WORKDIR /home/${USERADD}
-
+USER ${USERADD}
 HEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://127.0.0.1:6079/api/health
-
-ENTRYPOINT ["/start_simple.sh"]
+# ENTRYPOINT ["/start_simple.sh"]
+CMD ["/start_simple.sh"]

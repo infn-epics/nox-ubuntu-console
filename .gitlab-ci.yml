@@ -30,7 +30,7 @@ build_image:
   
   script:
     - docker login baltig.infn.it:4567 -u DOCKER_IO_KEY -p ${DOCKER_IO_KEY}
-    - docker build --no-cache -f Dockerfile -t baltig.infn.it:4567/epics-containers/epics-console:1.0 .
-    - docker push baltig.infn.it:4567/epics-containers/epics-console:1.0
+    - docker build Dockerfile -t baltig.infn.it:4567/epics-containers/epics-docker-console:0.1 .
+    - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:0.1
 
 
