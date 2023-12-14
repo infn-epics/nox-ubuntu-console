@@ -37,6 +37,8 @@ RUN apt update \
         openjfx libopenjfx-jni libopenjfx-java pip qtcreator default-jre
 COPY --from=builder /phoebus-src/phoebus-product/target /phoebus
 COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
+COPY rootfs /
+
 RUN pip install setuptools wheel && pip install -U -r /usr/local/lib/web/backend/requirements-22.txt && pip install c2dataviewer && pip install pydm && pip install pvapy
 ARG VNC_PASSWORD=epics
 ARG RESOLUTION=1400x800
@@ -48,13 +50,12 @@ ENV OPIHOME="/phoebus/interface/opi"
 ARG TINI_VERSION=v0.18.0
 ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /bin/tini
 RUN chmod +x /bin/tini
-COPY rootfs /
 
 RUN     echo -n "${VNC_PASSWORD}" > /.password1 && \
 	x11vnc -storepasswd $(cat /.password1) /.password2 && \
 	chmod 400 /.password* && \
-    	sed -i 's/^command=x11vnc.*/& -rfbauth \/.password2/' /etc/supervisor/conf.d/supervisord.conf && \
-        sed -i "s/1024x768/${RESOLUTION}/" /usr/local/bin/xvfb.sh
+    sed -i 's/^command=x11vnc.*/& -rfbauth \/.password2/' /etc/supervisor/conf.d/supervisord.conf && \
+    sed -i "s/1024x768/${RESOLUTION}/" /usr/local/bin/xvfb.sh
 
 RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin/bash --user-group --groups adm,sudo,${USERGID} -u ${USERUID} ${USERADD} && \
     HOME=/home/${USERADD} && \
