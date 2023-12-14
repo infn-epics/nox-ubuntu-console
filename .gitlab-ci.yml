@@ -31,7 +31,7 @@ build_image:
   script:
 
     - docker login -u michelo -p ${DOCKER_IO_KEY}
-    - docker build --no-cache -f Dockerfile -t michelo/epics-console:latest .
+    - if [ -n ${DEFAULT_USER} ];then docker build --no-cache -f Dockerfile -t michelo/epics-console:latest --build-arg="USERADD=${DEFAULT_USER}" --build-arg="VNC_PASSWORD=${DEFAULT_VNC_PASSWORD}" .;else  docker build --no-cache -f Dockerfile -t michelo/epics-console:latest;fi;
     - docker push michelo/epics-console:latest
 
 
