@@ -29,8 +29,9 @@ build_image:
 
   
   script:
+    - LAST_TAG=$(git describe --tags --abbrev=0)
     - docker login baltig.infn.it:4567 -u DOCKER_IO_KEY -p ${DOCKER_IO_KEY}
-    - docker build -t baltig.infn.it:4567/epics-containers/epics-docker-console:0.1 .
-    - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:0.1
+    - docker build -t baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG .
+    - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG
 
 
