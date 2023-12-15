@@ -26,14 +26,18 @@ build_image:
     #
     # This instructs Docker not to start over TLS.
     DOCKER_TLS_CERTDIR: ""
-
+    LAST_TAG: $CI_COMMIT_REF_NAME
+    LATEST_TAG: "latest"
+  
   before_script:
     - apk add --no-cache git
 
+    
   script:
     - LAST_TAG=$(git describe --tags --abbrev=0)
     - docker login baltig.infn.it:4567 -u DOCKER_IO_KEY -p ${DOCKER_IO_KEY}
-    - docker build -t baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG .
+    - docker tag baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
     - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG
+    - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
 
 
