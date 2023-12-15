@@ -71,10 +71,10 @@ RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin
     mkdir -p $HOME/.config/pcmanfm/LXDE/ && \
     ln -sf /usr/local/share/doro-lxde-wallpapers/desktop-items-0.conf $HOME/.config/pcmanfm/LXDE/ && \
     sed -i 's|worker_processes .*|worker_processes 1;|' /etc/nginx/nginx.conf && \
-    echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && 
+    echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
 # ENTRYPOINT ["java", "-jar", "/phoebus/product.jar", "-server", "4918"]
-
+COPY phoebus /bin/
 WORKDIR /home/${USERADD}
 USER ${USERADD}
 HEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://127.0.0.1:6079/api/health
