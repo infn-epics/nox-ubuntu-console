@@ -73,6 +73,7 @@ RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin
     sed -i 's|worker_processes .*|worker_processes 1;|' /etc/nginx/nginx.conf && \
     echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
+
 # ENTRYPOINT ["java", "-jar", "/phoebus/product.jar", "-server", "4918"]
 COPY phoebus /bin/
 WORKDIR /home/${USERADD}
