@@ -1,17 +1,17 @@
 #!/bin/bash
 user=`id`
 echo "* running as $user"
-echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=/path/to/icon.png\nType=Application\n" > ~/.local/share/applications/phoebus.desktop
+echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n" > ~/.local/share/applications/phoebus.desktop
 echo "OPIHOME=$OPIHOME" | sudo tee -a /etc/environment
 
-if [[ -d "$OPIHOME" && -x "$OPIHOME/start.sh" ]] ; then
-    echo "@$OPIHOME/start.sh" >> ~/.config/lxsession/LXDE/autostart
-    echo -e "[Desktop Entry]\nName=Phoebus opi\nExec=$OPIHOME/start.sh\nIcon=/path/to/icon.png\nType=Application\n" > ~/Desktop/phoebus.desktop
-
+if [[ -d "$OPIHOME" && -x "$OPISTART" ]] ; then
+    echo "@$OPIHOME/$OPISTART" >> ~/.config/lxsession/LXDE/autostart
+    echo -e "[Desktop Entry]\nName=Phoebus opi\nExec=$OPIHOME/$OPISTART\nIcon=\nType=Application\n" > ~/Desktop/phoebus.desktop
+    
 
 else
     echo -e "@lxterminal\n" >> ~/.config/lxsession/LXDE/autostart
-    echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=/path/to/icon.png\nType=Application\n" > ~/Desktop/phoebus.desktop
+    echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n" > ~/Desktop/phoebus.desktop
 fi
 chmod +x ~/Desktop/phoebus.desktop
 

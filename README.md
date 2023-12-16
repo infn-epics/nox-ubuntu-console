@@ -11,6 +11,7 @@ Console with Phoebus, novnc + vncserver
 Then:
 ```
 http://localhost:8090
+(user=pass: epics)
 ```
 
 ## Example of integration in k8s
