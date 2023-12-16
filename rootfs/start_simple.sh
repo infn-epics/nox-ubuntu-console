@@ -3,6 +3,7 @@ user=`id`
 echo "* running as $user"
 echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n" > ~/.local/share/applications/phoebus.desktop
 echo "OPIHOME=$OPIHOME" | sudo tee -a /etc/environment
+echo "OPISTART=$OPISTART" | sudo tee -a /etc/environment
 
 if [[ -d "$OPIHOME" && -x "$OPISTART" ]] ; then
     echo "@$OPIHOME/$OPISTART" >> ~/.config/lxsession/LXDE/autostart
