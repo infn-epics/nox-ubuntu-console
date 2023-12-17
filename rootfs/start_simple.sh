@@ -5,7 +5,7 @@ echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n"
 echo "OPIHOME=$OPIHOME" | sudo tee -a /etc/environment
 echo "OPISTART=$OPISTART" | sudo tee -a /etc/environment
 
-if [[ -d "$OPIHOME" && -x "$OPISTART" ]] ; then
+if [[ -d "$OPIHOME" && -x "$OPIHOME/$OPISTART" ]] ; then
     echo "@$OPIHOME/$OPISTART" >> ~/.config/lxsession/LXDE/autostart
     echo -e "[Desktop Entry]\nName=Phoebus opi\nExec=$OPIHOME/$OPISTART\nIcon=\nType=Application\n" > ~/Desktop/phoebus.desktop
     
