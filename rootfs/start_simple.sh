@@ -16,4 +16,4 @@ else
 fi
 chmod +x ~/Desktop/phoebus.desktop
 
-sudo /bin/tini -s -- supervisord -n -c /etc/supervisor/supervisord.conf
+/bin/tini -s -- supervisord -n -c /etc/supervisor/supervisord.conf

@@ -72,7 +72,8 @@ RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin
     mkdir -p $HOME/.config/pcmanfm/LXDE/ && \
     ln -sf /usr/local/share/doro-lxde-wallpapers/desktop-items-0.conf $HOME/.config/pcmanfm/LXDE/ && \
     sed -i 's|worker_processes .*|worker_processes 1;|' /etc/nginx/nginx.conf && \
-    echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+    echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers  && \
+    ln -sf /usr/bin/python3 /usr/bin/python 
 
 
 # ENTRYPOINT ["java", "-jar", "/phoebus/product.jar", "-server", "4918"]
