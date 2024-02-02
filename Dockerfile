@@ -80,6 +80,6 @@ RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin
 COPY phoebus /bin/
 WORKDIR /home/${USERADD}
 USER ${USERADD}
-HEALTHCHECK --interval=30s --timeout=5s CMD curl --fail http://127.0.0.1:6079/api/health
+HEALTHCHECK --interval=60s --timeout=5s CMD curl --fail http://127.0.0.1:6079/api/health || exit 1
 # ENTRYPOINT ["/start_simple.sh"]
 CMD ["/start_simple.sh"]
