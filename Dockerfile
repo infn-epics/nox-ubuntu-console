@@ -34,7 +34,7 @@ RUN apt update \
         mesa-utils libgl1-mesa-dri xvfb x11vnc xfonts-base xfonts-100dpi xfonts-75dpi \
         vim-tiny desktop-file-utils git \
         lxde gtk2-engines-murrine gtk2-engines-pixbuf gtk2-engines-murrine arc-theme iputils-ping telnet ssh nodejs wget \
-        openjfx libopenjfx-jni libopenjfx-java pip qtcreator default-jre
+        openjfx libopenjfx-jni libopenjfx-java pip qtcreator default-jre && rm -rf /var/lib/apt/lists/* 
 COPY --from=builder /phoebus-src/phoebus-product/target /phoebus
 COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
 COPY rootfs /

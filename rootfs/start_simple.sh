@@ -2,7 +2,7 @@
 user=`id`
 echo "* running as $user"
 echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n" > ~/.local/share/applications/phoebus.desktop
-env | grep OPI | sudo tee -a /etc/environment
+env | sudo tee -a /etc/environment
 
 
 if [[ -d "$OPIHOME" && -x "$OPIHOME/$OPISTART" ]] ; then
