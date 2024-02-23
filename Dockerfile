@@ -16,7 +16,7 @@ RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
 RUN cd /src/web && ls -latr && yarn --version && yarn && yarn build
 
 # -------------------------------------
-FROM openjdk:11-buster as builder
+FROM openjdk:17-buster as builder
 RUN apt-get update && apt-get install -y maven openjfx libopenjfx-jni libopenjfx-java
 COPY --from=system /phoebus-src /phoebus-src
 WORKDIR /phoebus-src
