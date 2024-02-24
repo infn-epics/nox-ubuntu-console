@@ -2,11 +2,10 @@
 
 # -------------------------------------
 FROM ubuntu:22.04 as system
-ARG GIT_COMMIT=master
-RUN apt-get update && apt-get install -y wget nodejs curl git gnupg
-RUN wget https://github.com/ControlSystemStudio/phoebus/archive/$GIT_COMMIT.tar.gz
-RUN tar -xf $GIT_COMMIT.tar.gz
-RUN mv /phoebus-$GIT_COMMIT* /phoebus-src
+ARG GIT_COMMIT=v4.7.3
+RUN apt-get update && apt-get install --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
+RUN git clone https://github.com/ControlSystemStudio/phoebus.git -b $GIT_COMMIT --recurse-submodules /phoebus-src 
+
 COPY web /src/web
 RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
     && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list \
@@ -16,11 +15,10 @@ RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
 RUN cd /src/web && ls -latr && yarn --version && yarn && yarn build
 
 # -------------------------------------
-FROM openjdk:17-buster as builder
+FROM ubuntu:22.04 as builder
 RUN apt-get update && apt-get install -y maven openjfx libopenjfx-jni libopenjfx-java
 COPY --from=system /phoebus-src /phoebus-src
 WORKDIR /phoebus-src
-RUN mvn clean verify -f dependencies/pom.xml
 RUN mvn -DskipTests clean install
 
 # -------------------------------------
@@ -33,7 +31,7 @@ RUN apt update \
         supervisor nginx sudo net-tools zenity xz-utils dbus-x11 x11-utils \
         mesa-utils libgl1-mesa-dri xvfb x11vnc xfonts-base xfonts-100dpi xfonts-75dpi \
         vim-tiny desktop-file-utils git \
-        lxde gtk2-engines-murrine gtk2-engines-pixbuf gtk2-engines-murrine arc-theme iputils-ping telnet ssh nodejs wget \
+        lxde gtk2-engines-murrine gtk2-engines-pixbuf arc-theme iputils-ping telnet ssh nodejs wget \
         openjfx libopenjfx-jni libopenjfx-java pip tini default-jre && rm -rf /var/lib/apt/lists/* 
 COPY --from=builder /phoebus-src/phoebus-product/target /phoebus
 COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
