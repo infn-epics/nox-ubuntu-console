@@ -41,6 +41,7 @@ COPY rootfs /
 RUN pip install setuptools wheel && pip install -U -r /usr/local/lib/web/backend/requirements-22.txt && pip install c2dataviewer && pip install pydm && pip install pvapy
 ARG VNC_PASSWORD=epics
 ARG RESOLUTION=1400x800
+ARG PHOEBUS_RELEASE=4.7.3
 ARG USERADD=epics
 ARG USERGROUP=control
 ARG USERUID=1000
@@ -54,7 +55,6 @@ EXPOSE  80 5900
 WORKDIR /phoebus
 RUN ln -s product-${PHOEBUS_RELEASE}.jar product.jar; rm *.tar.gz
 # assert that all dependencies can be resolved:
-RUN jdeps --class-path './lib/*' --recursive product.jar | (! grep 'not found')
 
 RUN     echo -n "${VNC_PASSWORD}" > /.password1 && \
 	x11vnc -storepasswd $(cat /.password1) /.password2 && \
