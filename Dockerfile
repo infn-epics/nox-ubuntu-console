@@ -4,14 +4,14 @@
 FROM ubuntu:22.04 as builder-phoebus
 ARG PHOEBUS_RELEASE=4.7.3
 ENV GIT_COMMIT=v${PHOEBUS_RELEASE}
-RUN apt-get update && apt-get install --no-cache --no-install-recommends  -y maven git openjfx libopenjfx-jni libopenjfx-java openjdk-11-jdk  ca-certificates
+RUN apt-get update && apt-get install --no-install-recommends  -y maven git openjfx libopenjfx-jni libopenjfx-java openjdk-11-jdk  ca-certificates
 RUN git clone https://github.com/ControlSystemStudio/phoebus.git -b $GIT_COMMIT --recurse-submodules /phoebus-src 
 WORKDIR /phoebus-src
 ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 RUN mvn install -DskipTests
 
 FROM ubuntu:22.04 as system
-RUN apt-get update && apt-get install --no-cache --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
+RUN apt-get update && apt-get install  --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
 
 COPY web /src/web
 RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
@@ -28,7 +28,7 @@ RUN cd /src/web && ls -latr && yarn --version && yarn && yarn build
 FROM system
 ENV DEBIAN_FRONTEND noninteractive
 RUN apt update \
-    && apt install -y --no-cache --no-install-recommends  --allow-unauthenticated software-properties-common curl apache2-utils \
+    && apt install -y --no-install-recommends  --allow-unauthenticated software-properties-common curl apache2-utils \
         supervisor nginx sudo net-tools zenity xz-utils dbus-x11 x11-utils \
         mesa-utils libgl1-mesa-dri xvfb x11vnc xfonts-base xfonts-100dpi xfonts-75dpi \
         vim-tiny desktop-file-utils git \
