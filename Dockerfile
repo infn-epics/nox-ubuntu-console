@@ -1,10 +1,16 @@
 # Author Andrea Michelotti andrea.michelotti@infn.it
 
 # -------------------------------------
-FROM ubuntu:22.04 as system
-ARG GIT_COMMIT=v4.7.3
-RUN apt-get update && apt-get install --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
+FROM ubuntu:22.04 as builder-phoebus
+ARG GIT_COMMIT=master
+RUN apt-get update && apt-get install --no-install-recommends  -y maven git openjfx libopenjfx-jni libopenjfx-java openjdk-11-jdk  ca-certificates
 RUN git clone https://github.com/ControlSystemStudio/phoebus.git -b $GIT_COMMIT --recurse-submodules /phoebus-src 
+WORKDIR /phoebus-src
+ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+RUN mvn -batch-mode install -DskipTests
+
+FROM ubuntu:22.04 as system
+RUN apt-get update && apt-get install --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
 
 COPY web /src/web
 RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
@@ -15,17 +21,11 @@ RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
 RUN cd /src/web && ls -latr && yarn --version && yarn && yarn build
 
 # -------------------------------------
-FROM ubuntu:22.04 as builder
-RUN apt-get update && apt-get install -y maven openjfx libopenjfx-jni libopenjfx-java
-COPY --from=system /phoebus-src /phoebus-src
-WORKDIR /phoebus-src
-RUN mvn -DskipTests clean install
+
 
 # -------------------------------------
 FROM system
-ARG GIT_COMMIT=master
 ENV DEBIAN_FRONTEND noninteractive
-LABEL git_commit=$GIT_COMMIT
 RUN apt update \
     && apt install -y --no-install-recommends  --allow-unauthenticated software-properties-common curl apache2-utils \
         supervisor nginx sudo net-tools zenity xz-utils dbus-x11 x11-utils \
@@ -33,7 +33,7 @@ RUN apt update \
         vim-tiny desktop-file-utils git \
         lxde gtk2-engines-murrine gtk2-engines-pixbuf arc-theme iputils-ping telnet ssh nodejs wget \
         openjfx libopenjfx-jni libopenjfx-java pip tini default-jre && rm -rf /var/lib/apt/lists/* 
-COPY --from=builder /phoebus-src/phoebus-product/target /phoebus
+COPY --from=builder-phoebus /phoebus-src/phoebus-product/target /phoebus
 COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
 COPY rootfs /
 
