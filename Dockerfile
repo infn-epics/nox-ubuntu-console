@@ -2,7 +2,7 @@
 
 # -------------------------------------
 FROM ubuntu:22.04 as builder-phoebus
-ARG GIT_COMMIT=master
+ARG GIT_COMMIT=v4.7.3
 RUN apt-get update && apt-get install --no-install-recommends  -y maven git openjfx libopenjfx-jni libopenjfx-java openjdk-11-jdk  ca-certificates
 RUN git clone https://github.com/ControlSystemStudio/phoebus.git -b $GIT_COMMIT --recurse-submodules /phoebus-src 
 WORKDIR /phoebus-src
