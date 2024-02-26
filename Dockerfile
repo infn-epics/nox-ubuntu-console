@@ -1,16 +1,10 @@
 # Author Andrea Michelotti andrea.michelotti@infn.it
 
 # -------------------------------------
-FROM ubuntu:22.04 as builder-phoebus
 ARG PHOEBUS_RELEASE=4.7.3
-ENV GIT_COMMIT=v${PHOEBUS_RELEASE}
-RUN apt-get update && apt-get install --no-install-recommends  -y maven git openjfx libopenjfx-jni libopenjfx-java openjdk-11-jdk  ca-certificates
-RUN git clone https://github.com/ControlSystemStudio/phoebus.git -b $GIT_COMMIT --recurse-submodules /phoebus-src 
-WORKDIR /phoebus-src
-ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
-RUN mvn install -DskipTests
 
-FROM ubuntu:22.04 as system
+FROM baltig.infn.it:4567/epics-containers/phoebus-base-docker:${PHOEBUS_RELEASE} as system
+
 RUN apt-get update && apt-get install  --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
 
 COPY web /src/web
@@ -34,7 +28,6 @@ RUN apt update \
         vim-tiny desktop-file-utils git \
         lxde gtk2-engines-murrine gtk2-engines-pixbuf arc-theme iputils-ping telnet ssh nodejs wget \
         openjfx libopenjfx-jni libopenjfx-java pip tini default-jre && rm -rf /var/lib/apt/lists/* 
-COPY --from=builder-phoebus /phoebus-src/phoebus-product/target /phoebus
 COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
 COPY rootfs /
 
@@ -53,7 +46,6 @@ ENV OPISTART=start.sh
 # RUN chmod +x /bin/tini
 EXPOSE  80 5900
 WORKDIR /phoebus
-RUN ln -s product-${PHOEBUS_RELEASE}.jar product.jar; rm *.tar.gz
 # assert that all dependencies can be resolved:
 
 RUN     echo -n "${VNC_PASSWORD}" > /.password1 && \
