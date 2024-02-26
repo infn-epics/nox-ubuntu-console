@@ -52,7 +52,10 @@ RUN     echo -n "${VNC_PASSWORD}" > /.password1 && \
 	x11vnc -storepasswd $(cat /.password1) /.password2 && \
 	chmod 400 /.password* && \
     sed -i 's/^command=x11vnc.*/& -rfbauth \/.password2/' /etc/supervisor/conf.d/supervisord.conf && \
-    sed -i "s/1024x768/${RESOLUTION}/" /usr/local/bin/xvfb.sh
+    echo "#!/bin/sh" > /usr/local/bin/xvfb.sh && \
+    echo "exec /usr/bin/Xvfb :1 -screen 0 ${RESOLUTION}x24" >> /usr/local/bin/xvfb.sh && \
+    chmod +x /usr/local/bin/xvfb.sh
+
 
 RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin/bash --user-group --groups adm,sudo,${USERGROUP} -u ${USERUID} ${USERADD} && \
     HOME=/home/${USERADD} && \
