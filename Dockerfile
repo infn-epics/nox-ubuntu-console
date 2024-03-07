@@ -31,8 +31,8 @@ RUN apt update \
         pip tini && rm -rf /var/lib/apt/lists/* 
 COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
 COPY rootfs /
-
-RUN pip install setuptools wheel && pip install -U -r /usr/local/lib/web/backend/requirements-22.txt && pip install c2dataviewer && pip install pydm && pip install pvapy
+# && pip install c2dataviewer && pip install pydm && pip install pvapy
+RUN pip install setuptools wheel && pip install -U -r /usr/local/lib/web/backend/requirements-22.txt 
 ARG VNC_PASSWORD=epics
 ARG RESOLUTION=1400x800
 ARG PHOEBUS_RELEASE=4.7.3
