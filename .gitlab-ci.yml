@@ -1,44 +1,31 @@
 services:
-  - docker:19.03.12-dind
+  - docker:26-dind
 
 stages:
-    - build
+  - build
 
 build_image:
-#  tags:
-#    - lnf
   stage: build
-  image: docker:19.03.12
+  image: docker:26
+
   variables:
-    # When using dind service, you must instruct docker to talk with the
-    # daemon started inside of the service. The daemon is available with
-    # a network connection instead of the default /var/run/docker.sock socket.
-    #
-    # The 'docker' hostname is the alias of the service container as described at
-    # https://docs.gitlab.com/ee/ci/docker/using_docker_images.html#accessing-the-services
-    #
-    # If you're using GitLab Runner 12.7 or earlier with the Kubernetes executor and Kubernetes 1.6 or earlier,
-    # the variable must be set to tcp://localhost:2375 because of how the
-    # Kubernetes executor connects services to the job container
-    # DOCKER_HOST: tcp://localhost:2375
-    #
-    # DOCKER_HOST: tcp://docker:2375
-    #
-    # This instructs Docker not to start over TLS.
     DOCKER_TLS_CERTDIR: ""
     LAST_TAG: $CI_COMMIT_REF_NAME
     LATEST_TAG: "latest"
-  
+
   before_script:
     - apk add --no-cache git
 
-    
   script:
     - LAST_TAG=$(git describe --tags --abbrev=0)
-    - docker login baltig.infn.it:4567 -u DOCKER_IO_KEY -p ${DOCKER_IO_KEY}
-    - docker build --build-arg PHOEBUS_RELEASE=4.7.4 --build-arg RESOLUTION="1920x1080" -t baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG .
-    - docker tag baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
+    - echo "$DOCKER_IO_KEY" | docker login baltig.infn.it:4567 \
+        -u DOCKER_IO_KEY --password-stdin
+    - docker build \
+        --build-arg PHOEBUS_RELEASE=4.7.4 \
+        --build-arg RESOLUTION="1920x1080" \
+        -t baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG .
+    - docker tag \
+        baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG \
+        baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
     - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG
     - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
-
-
