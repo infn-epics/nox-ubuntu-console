@@ -8,7 +8,7 @@ echo "* running as $user"
 # Export environment variables for supervisor processes
 env | sudo tee -a /etc/environment
 
-# Run Ansible playbook if configured
+# Run Ansible playbook if configured (as root to allow package installation)
 if [ -n "$ANSIBLE_PLAYBOOK" ]; then
     echo "=== Running Ansible playbook: $ANSIBLE_PLAYBOOK ==="
     ANSIBLE_DIR="${ANSIBLE_DIR:-/phoebus/beamline-repo/opi/ansible}"
@@ -33,8 +33,8 @@ EOFYML
         fi
         
         if [ -f "$ANSIBLE_PLAYBOOK" ]; then
-            echo "Running: ansible-playbook -i localhost.yml $ANSIBLE_PLAYBOOK"
-            ansible-playbook -i localhost.yml "$ANSIBLE_PLAYBOOK"
+            echo "Running: sudo ansible-playbook -i localhost.yml $ANSIBLE_PLAYBOOK"
+            sudo ansible-playbook -i localhost.yml "$ANSIBLE_PLAYBOOK"
             ANSIBLE_EXIT=$?
             if [ $ANSIBLE_EXIT -ne 0 ]; then
                 echo "WARNING: Ansible playbook failed with exit code $ANSIBLE_EXIT"
