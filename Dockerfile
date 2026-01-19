@@ -19,8 +19,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     npm \
     && rm -rf /var/lib/apt/lists/*
 
-# Install yarn via npm (corepack is preferred in modern node)
-RUN corepack enable && corepack prepare yarn@stable --activate
+# Install yarn via npm
+RUN npm install -g yarn
 
 COPY web /src/web
 RUN cd /src/web && yarn install && yarn build
