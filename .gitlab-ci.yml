@@ -16,14 +16,9 @@ build_image:
     - apk add --no-cache git
 
   script:
-    - LAST_TAG=$(git describe --tags --abbrev=0)
-    - echo "$DOCKER_IO_KEY" | docker login baltig.infn.it:4567 -u DOCKER_IO_KEY --password-stdin
-    - docker build \
-        --build-arg PHOEBUS_RELEASE=4.7.4 \
-        --build-arg RESOLUTION="1920x1080" \
-        -t baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG .
-    - docker tag \
-        baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG \
-        baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
-    - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LAST_TAG
-    - docker push baltig.infn.it:4567/epics-containers/epics-docker-console:$LATEST_TAG
+    script:
+      - LAST_TAG=$(git describe --tags --abbrev=0)
+      - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+      - docker build -t $CI_REGISTRY_IMAGE:$LAST_TAG .
+      - docker push $CI_REGISTRY_IMAGE:$LAST_TAG
+
