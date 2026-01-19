@@ -9,21 +9,22 @@ FROM ubuntu:24.04 AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# Install Node.js 20.x (required by modern npm packages)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     curl \
     git \
     gnupg \
     ca-certificates \
-    nodejs \
-    npm \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 # Install yarn via npm
 RUN npm install -g yarn
 
 COPY web /src/web
-RUN cd /src/web && yarn install && yarn build
+RUN cd /src/web && yarn install --ignore-engines && yarn build
 
 # -------------------------------------
 # Stage 2: Final image
