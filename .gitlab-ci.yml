@@ -1,5 +1,4 @@
-services:
-  - docker:26-dind
+services: []
 
 stages:
   - build
@@ -9,8 +8,8 @@ build_image:
   image: docker:26
 
   variables:
+    DOCKER_HOST: unix:///var/run/docker.sock
     DOCKER_TLS_CERTDIR: ""
-    LAST_TAG: $CI_COMMIT_REF_NAME
     LATEST_TAG: "latest"
 
   before_script:
@@ -18,8 +17,7 @@ build_image:
 
   script:
     - LAST_TAG=$(git describe --tags --abbrev=0)
-    - echo "$DOCKER_IO_KEY" | docker login baltig.infn.it:4567 \
-        -u DOCKER_IO_KEY --password-stdin
+    - echo "$DOCKER_IO_KEY" | docker login baltig.infn.it:4567 -u DOCKER_IO_KEY --password-stdin
     - docker build \
         --build-arg PHOEBUS_RELEASE=4.7.4 \
         --build-arg RESOLUTION="1920x1080" \
