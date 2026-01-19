@@ -108,9 +108,13 @@ ENV OPISTART=start.sh
 
 EXPOSE 80 5900
 
-# Create user and group
-RUN groupadd -g ${USERGID} ${USERGROUP} && \
-    useradd --create-home --shell /bin/bash -g ${USERGROUP} --groups adm,sudo -u ${USERUID} ${USERADD}
+# Create user and group (handling existing GID/UID conflicts)
+RUN groupadd -f -g ${USERGID} ${USERGROUP} || groupmod -n ${USERGROUP} $(getent group ${USERGID} | cut -d: -f1) && \
+    if id ${USERUID} &>/dev/null; then \
+        usermod -l ${USERADD} -d /home/${USERADD} -m -g ${USERGROUP} -aG adm,sudo $(id -nu ${USERUID}); \
+    else \
+        useradd --create-home --shell /bin/bash -g ${USERGROUP} --groups adm,sudo -u ${USERUID} ${USERADD}; \
+    fi
 
 # Configure VNC password
 RUN echo -n "${VNC_PASSWORD}" > /.password1 && \
