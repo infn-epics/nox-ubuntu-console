@@ -28,14 +28,22 @@ class State(object):
 
     def _update_health(self):
         health = True
-        output = gsp.check_output([
-            'supervisorctl', '-c', '/etc/supervisor/supervisord.conf',
-            'status'
-        ], encoding='UTF-8')
-        for line in output.strip().split('\n'):
-            if not line.startswith('web') and line.find('RUNNING') < 0:
-                health = False
-                break
+        try:
+            # Use Popen instead of check_output because supervisorctl returns
+            # exit code 3 when some processes are not running (e.g., lxterminal
+            # exits normally), which is not an error condition for us
+            proc = gsp.Popen([
+                'supervisorctl', '-c', '/etc/supervisor/supervisord.conf',
+                'status'
+            ], stdout=gsp.PIPE, stderr=gsp.PIPE, encoding='UTF-8')
+            output, _ = proc.communicate()
+            for line in output.strip().split('\n'):
+                if not line.startswith('web') and line.find('RUNNING') < 0:
+                    health = False
+                    break
+        except Exception as e:
+            log.warn('failed to get supervisor status: ' + str(e))
+            health = False
         if self._health != health:
             self._health = health
             self.notify()
