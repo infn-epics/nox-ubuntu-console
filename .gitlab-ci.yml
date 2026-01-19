@@ -16,7 +16,6 @@ build_image:
     - apk add --no-cache git
 
   script:
-    script:
       - LAST_TAG=$(git describe --tags --abbrev=0)
       - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
       - docker build -t $CI_REGISTRY_IMAGE:$LAST_TAG .
