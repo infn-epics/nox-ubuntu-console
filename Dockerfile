@@ -96,7 +96,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 # Build arguments
 ARG VNC_PASSWORD=epics
-ARG RESOLUTION=1400x800
+ARG RESOLUTION=1920x1080
 ARG USERADD=epics 
 ARG USERGROUP=epics
 ARG USERHOME=/home/epics
