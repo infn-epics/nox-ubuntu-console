@@ -1,19 +1,20 @@
 #!/bin/bash
-user=`id`
+# Startup script for VNC Desktop Console
+# Phoebus and other applications to be installed via Ansible
+
+user=$(id)
 echo "* running as $user"
-echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n" > ~/.local/share/applications/phoebus.desktop
+
+# Export environment variables for supervisor processes
 env | sudo tee -a /etc/environment
 
-
-if [[ -d "$OPIHOME" && -x "$OPIHOME/$OPISTART" ]] ; then
+# If OPI directory exists with a start script, configure it for autostart
+if [[ -d "$OPIHOME" && -x "$OPIHOME/$OPISTART" ]]; then
     echo "@$OPIHOME/$OPISTART" >> ~/.config/lxsession/LXDE/autostart
-    echo -e "[Desktop Entry]\nName=Phoebus opi\nExec=$OPIHOME/$OPISTART\nIcon=\nType=Application\n" > ~/Desktop/phoebus.desktop
+    echo -e "[Desktop Entry]\nName=OPI Start\nExec=$OPIHOME/$OPISTART\nIcon=utilities-terminal\nType=Application\n" > ~/Desktop/opi-start.desktop
+    chmod +x ~/Desktop/opi-start.desktop
     sudo sed -i "s|/usr/bin/lxterminal|/usr/bin/lxterminal -e $OPIHOME/$OPISTART|" /etc/supervisor/conf.d/supervisord.conf
-
-
-else
-    echo -e "[Desktop Entry]\nName=Phoebus\nExec=phoebus\nIcon=\nType=Application\n" > ~/Desktop/phoebus.desktop
 fi
-chmod +x ~/Desktop/phoebus.desktop
 
-sudo /bin/tini -s -- supervisord -n -c /etc/supervisor/supervisord.conf
+# Start supervisor (manages Xvfb, x11vnc, LXDE, nginx, etc.)
+exec sudo /usr/bin/tini -s -- supervisord -n -c /etc/supervisor/supervisord.conf

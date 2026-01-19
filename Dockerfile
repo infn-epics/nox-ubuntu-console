@@ -1,84 +1,149 @@
 # Author Andrea Michelotti andrea.michelotti@infn.it
+# Ubuntu 24.04 VNC Desktop Console for EPICS
+# Phoebus and other applications to be installed via Ansible
 
 # -------------------------------------
-ARG PHOEBUS_RELEASE=4.7.3
+# Stage 1: Build web frontend
+# -------------------------------------
+FROM ubuntu:24.04 AS builder
 
-FROM baltig.infn.it:4567/epics-containers/phoebus-base-docker:${PHOEBUS_RELEASE} as system
-## this image set as default user 'epics'
-USER root
-RUN apt-get update && apt-get install  --no-install-recommends -y wget nodejs curl git gnupg  ca-certificates
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    wget \
+    curl \
+    git \
+    gnupg \
+    ca-certificates \
+    nodejs \
+    npm \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install yarn via npm (corepack is preferred in modern node)
+RUN corepack enable && corepack prepare yarn@stable --activate
 
 COPY web /src/web
-RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
-    && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list \
-    && apt-get update \
-    && apt-get install -y yarn 
-
-RUN cd /src/web && ls -latr && yarn --version && yarn && yarn build
+RUN cd /src/web && yarn install && yarn build
 
 # -------------------------------------
-
-
+# Stage 2: Final image
 # -------------------------------------
-FROM system
-ENV DEBIAN_FRONTEND noninteractive
-RUN apt update \
-    && apt install -y --no-install-recommends  --allow-unauthenticated software-properties-common curl apache2-utils \
-        supervisor nginx sudo net-tools zenity xz-utils dbus-x11 x11-utils \
-        mesa-utils libgl1-mesa-dri xvfb x11vnc xfonts-base xfonts-100dpi xfonts-75dpi \
-        vim-tiny desktop-file-utils git \
-        lxde gtk2-engines-murrine gtk2-engines-pixbuf arc-theme iputils-ping telnet ssh nodejs wget \
-        pip tini && rm -rf /var/lib/apt/lists/* 
-COPY --from=system /src/web/dist/ /usr/local/lib/web/frontend/
+FROM ubuntu:24.04
+
+LABEL maintainer="Andrea Michelotti <andrea.michelotti@infn.it>"
+LABEL description="Ubuntu 24.04 VNC Desktop Console for EPICS"
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install system packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    software-properties-common \
+    curl \
+    wget \
+    git \
+    ca-certificates \
+    apache2-utils \
+    supervisor \
+    nginx \
+    sudo \
+    net-tools \
+    zenity \
+    xz-utils \
+    dbus-x11 \
+    x11-utils \
+    mesa-utils \
+    libgl1-mesa-dri \
+    xvfb \
+    x11vnc \
+    xfonts-base \
+    xfonts-100dpi \
+    xfonts-75dpi \
+    vim \
+    desktop-file-utils \
+    lxde \
+    gtk2-engines-murrine \
+    gtk2-engines-pixbuf \
+    arc-theme \
+    iputils-ping \
+    telnet \
+    openssh-client \
+    tini \
+    python3 \
+    python3-pip \
+    python3-venv \
+    locales \
+    && rm -rf /var/lib/apt/lists/* \
+    && locale-gen en_US.UTF-8
+
+# Set locale
+ENV LANG=en_US.UTF-8
+ENV LANGUAGE=en_US:en
+ENV LC_ALL=en_US.UTF-8
+
+# Copy web frontend from builder stage
+COPY --from=builder /src/web/dist/ /usr/local/lib/web/frontend/
+
+# Copy rootfs configuration files
 COPY rootfs /
-# && pip install c2dataviewer && pip install pydm && pip install pvapy
-RUN pip install setuptools wheel && pip install -U -r /usr/local/lib/web/backend/requirements-22.txt 
+
+# Install Python dependencies using virtual environment (Ubuntu 24.04 requires this)
+RUN python3 -m venv /opt/venv && \
+    /opt/venv/bin/pip install --upgrade pip setuptools wheel && \
+    /opt/venv/bin/pip install -r /usr/local/lib/web/backend/requirements-22.txt
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Build arguments
 ARG VNC_PASSWORD=epics
 ARG RESOLUTION=1400x800
-ARG PHOEBUS_RELEASE=4.7.3
 ARG USERADD=epics 
-ARG USERGROUP=control
-ARG USERHOME=/phoebus
-
+ARG USERGROUP=epics
+ARG USERHOME=/home/epics
 ARG USERUID=1000
 ARG USERGID=1000
-# where to mount opi
-ENV OPIHOME="/phoebus/opi" 
-ENV OPISTART=start.sh
-# ARG TINI_VERSION=v0.18.0
-# ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /bin/tini
-# RUN chmod +x /bin/tini
-EXPOSE  80 5900
-WORKDIR /phoebus
-# assert that all dependencies can be resolved:
 
+# Environment variables
+ENV OPIHOME="${USERHOME}/opi"
+ENV OPISTART=start.sh
+
+EXPOSE 80 5900
+
+# Create user and group
+RUN groupadd -g ${USERGID} ${USERGROUP} && \
+    useradd --create-home --shell /bin/bash -g ${USERGROUP} --groups adm,sudo -u ${USERUID} ${USERADD}
+
+# Configure VNC password
 RUN echo -n "${VNC_PASSWORD}" > /.password1 && \
-	x11vnc -storepasswd $(cat /.password1) /.password2 && \
-	chmod 400 /.password* && \
-    sed -i 's/^command=x11vnc.*/& -rfbauth \/.password2/' /etc/supervisor/conf.d/supervisord.conf && \
-    echo "#!/bin/sh" > /usr/local/bin/xvfb.sh && \
+    x11vnc -storepasswd $(cat /.password1) /.password2 && \
+    chmod 400 /.password* && \
+    sed -i 's/^command=x11vnc.*/& -rfbauth \/.password2/' /etc/supervisor/conf.d/supervisord.conf
+
+# Configure Xvfb resolution
+RUN echo "#!/bin/sh" > /usr/local/bin/xvfb.sh && \
     echo "exec /usr/bin/Xvfb :1 -screen 0 ${RESOLUTION}x24" >> /usr/local/bin/xvfb.sh && \
     chmod +x /usr/local/bin/xvfb.sh
 
-
-# RUN groupadd -o -g ${USERGID} ${USERGROUP} && useradd --create-home --shell /bin/bash --user-group --groups adm,sudo,${USERGROUP} -u ${USERUID} ${USERADD} && 
+# Configure user environment
 RUN HOME=${USERHOME} && \
     echo "${USERADD}:${VNC_PASSWORD}" | chpasswd && \
     mkdir -p ${USERHOME}/Desktop ${USERHOME}/.config/lxsession/LXDE/ ${USERHOME}/.local/share/applications && \
-    sed -i -e "s|%USER%|${USERADD}|" -e "s|%HOME%|${USERHOME}|" /etc/supervisor/conf.d/supervisord.conf && \
     mkdir -p ${USERHOME}/.config/pcmanfm/LXDE/ && \
-    ln -sf /usr/local/share/doro-lxde-wallpapers/desktop-items-0.conf $HOME/.config/pcmanfm/LXDE/ && \
+    ln -sf /usr/local/share/doro-lxde-wallpapers/desktop-items-0.conf ${USERHOME}/.config/pcmanfm/LXDE/ 2>/dev/null || true && \
+    sed -i -e "s|%USER%|${USERADD}|" -e "s|%HOME%|${USERHOME}|" /etc/supervisor/conf.d/supervisord.conf && \
     sed -i 's|worker_processes .*|worker_processes 1;|' /etc/nginx/nginx.conf && \
-    echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers  && \
-    ln -sf /usr/bin/python3 /usr/bin/python  && \
     chown -R ${USERADD}:${USERGROUP} ${USERHOME}
 
+# Configure sudo for epics user (passwordless)
+RUN echo "${USERADD} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+    visudo -c
 
+# Symlink python3 to python for convenience
+RUN ln -sf /usr/bin/python3 /usr/bin/python
 
-# ENTRYPOINT ["java", "-jar", "/phoebus/product.jar", "-server", "4918"]
-COPY phoebus /bin/
 WORKDIR ${USERHOME}
 USER ${USERADD}
-# HEALTHCHECK --interval=60s --timeout=5s CMD curl --fail http://127.0.0.1:6079/api/health || exit 1
-# ENTRYPOINT ["/start_simple.sh"]
+
+# Healthcheck
+HEALTHCHECK --interval=60s --timeout=5s CMD curl --fail http://127.0.0.1:6079/api/health || exit 1
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/start_simple.sh"]
