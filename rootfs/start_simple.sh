@@ -17,9 +17,11 @@ if [ -n "$ANSIBLE_PLAYBOOK" ]; then
         cd "$ANSIBLE_DIR"
         
         # Create localhost.yml if it doesn't exist
+        # (written via sudo since the git-cloned repo dir is owned by root
+        # and not group-writable by the non-root runtime user)
         if [ ! -f localhost.yml ]; then
             echo "Creating localhost.yml inventory file..."
-            cat > localhost.yml << 'EOFYML'
+            sudo tee localhost.yml > /dev/null << 'EOFYML'
 all:
   hosts:
     localhost:
